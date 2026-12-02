@@ -1,0 +1,991 @@
+<!DOCTYPE html>
+<html lang="uk">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="color-scheme" content="light dark">
+<title>Електронний лічильник готівки UAH</title>
+<style>
+:root {
+  color-scheme: light dark;
+  --green: #22b814;
+  --green-t: #176f13;
+  --green-bg: #e3f6df;
+  --ink: #111827;
+  --muted: #6b7280;
+  --line: #e5e7eb;
+  --soft: #f3f4f6;
+  --bg: #f4f5f7;
+  --card: #ffffff;
+  --field: #ffffff;
+  --warn-bg: #fff8e1;
+  --warn-b: #ffe082;
+  --warn: #b35900;
+  --ora-bg: #fff3e0;
+  --ora-b: #ffe0b2;
+  --ora: #bf360c;
+  --pos: #1b8018;
+  --neg: #d92d20;
+  --neg-bg: #fde8e6;
+  --dl: 32%;
+  --font: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+}
+
+@media (prefers-color-scheme: dark) {
+  :root {
+    --green: #2bbd16;
+    --green-t: #81c784;
+    --green-bg: rgba(43, 189, 22, 0.15);
+    --ink: #e6ece8;
+    --muted: #9aa8a0;
+    --line: #34403a;
+    --soft: #262e29;
+    --bg: #111613;
+    --card: #1a211c;
+    --field: #212a24;
+    --warn-bg: #2d2812;
+    --warn-b: #5c4a14;
+    --warn: #ffca6b;
+    --ora-bg: #33241a;
+    --ora-b: #5c3a22;
+    --ora: #ffab80;
+    --pos: #81c784;
+    --neg: #ef9a9a;
+    --neg-bg: rgba(239, 154, 154, 0.15);
+    --dl: 72%;
+  }
+}
+
+* { box-sizing: border-box; }
+
+body {
+  margin: 0;
+  padding: max(20px, env(safe-area-inset-top, 0px)) max(16px, env(safe-area-inset-right, 0px)) calc(110px + env(safe-area-inset-bottom, 0px)) max(16px, env(safe-area-inset-left, 0px));
+  min-height: 100vh;
+  min-height: 100dvh;
+  background: var(--bg);
+  color: var(--ink);
+  font-family: var(--font);
+  -webkit-text-size-adjust: 100%;
+}
+
+button, input { font: inherit; color: inherit; }
+button:focus-visible, .field:focus-visible { outline: 3px solid rgba(35, 160, 32, 0.45); outline-offset: 2px; }
+
+/* Приховування бейджів безкоштовних хостингів (Netlify / Tiiny.host) */
+a[href*="netlify.com"],
+a[href*="tiiny.host"],
+div[class*="netlify"],
+iframe[title*="Netlify"],
+#tiiny-badge {
+  display: none !important;
+  opacity: 0 !important;
+  pointer-events: none !important;
+  visibility: hidden !important;
+}
+
+.wrap {
+  width: 100%;
+  max-width: 600px;
+  margin: 0 auto;
+}
+
+.eyebrow {
+  font-size: 11px;
+  font-weight: 800;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  color: var(--green);
+  margin-bottom: 6px;
+}
+
+h1 {
+  margin: 0 0 16px;
+  font-size: 28px;
+  font-weight: 800;
+  letter-spacing: -0.02em;
+  color: var(--ink);
+}
+
+/* --- БЛОК ПРОГРЕСУ (HERO) --- */
+.hero {
+  background: linear-gradient(125deg, #29c918, #17920c);
+  color: #ffffff;
+  border-radius: 16px;
+  padding: 20px;
+  margin-bottom: 20px;
+  box-shadow: 0 4px 14px rgba(35, 160, 32, 0.2);
+}
+
+.hero-lbl {
+  font-size: 11px;
+  font-weight: 800;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  opacity: 0.9;
+}
+
+.hero-big {
+  font-size: 44px;
+  font-weight: 800;
+  line-height: 1.1;
+  letter-spacing: -0.02em;
+  margin: 4px 0 14px;
+}
+
+.pbar {
+  height: 8px;
+  border-radius: 99px;
+  background: rgba(255, 255, 255, 0.3);
+  overflow: hidden;
+}
+
+.pbar i {
+  display: block;
+  height: 100%;
+  width: 0%;
+  background: #ffffff;
+  border-radius: 99px;
+  transition: width 0.3s ease;
+}
+
+.hero-st {
+  font-size: 13px;
+  font-weight: 700;
+  margin-top: 12px;
+  display: flex;
+  justify-content: space-between;
+  gap: 10px;
+}
+
+/* --- КАРТКИ ТА ТАБЛИЦЯ --- */
+.card-box {
+  background: var(--card);
+  border: 1px solid var(--line);
+  border-radius: 16px;
+  padding: 16px;
+  margin-bottom: 14px;
+  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.03);
+}
+
+.thead, .row { display: flex; align-items: center; }
+
+.thead {
+  padding: 0 5px 10px;
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--muted);
+  border-bottom: 1px solid var(--line);
+}
+
+.row {
+  padding: 10px 5px;
+  border-bottom: 1px solid var(--soft);
+}
+.row:last-child { border-bottom: 0; padding-bottom: 2px; }
+
+.thead > :nth-child(1), .c-denom { flex: 0 0 28%; }
+.thead > :nth-child(2) { flex: 0 0 37%; text-align: center; }
+.c-in { flex: 0 0 37%; padding-right: 10px; }
+.thead > :nth-child(3), .c-sum { flex: 0 0 35%; text-align: right; }
+
+.c-denom {
+  display: flex;
+  flex-direction: column;
+  font-size: 16px;
+  font-weight: 800;
+  color: hsl(var(--h, 200) var(--s, 65%) var(--dl));
+}
+
+.c-denom small {
+  margin-top: 1px;
+  font-size: 11px;
+  font-weight: 600;
+  color: var(--muted);
+}
+
+.c-sum {
+  font-size: 16px;
+  font-weight: 700;
+  color: var(--green-t);
+}
+
+.field {
+  width: 100%;
+  padding: 11px 10px;
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  background: var(--field);
+  text-align: center;
+  font-size: 16px;
+  font-weight: 600;
+  outline: none;
+  -webkit-appearance: none;
+  appearance: none;
+  transition: border-color 0.2s, box-shadow 0.2s;
+}
+
+.field:focus {
+  border-color: var(--green);
+  box-shadow: 0 0 0 3px rgba(35, 160, 32, 0.15);
+}
+
+.field[aria-invalid=true] { border-color: var(--neg); }
+
+/* --- ПІДСУМКИ ТА РОЗМІННІ ГРОШІ --- */
+.box {
+  margin-bottom: 14px;
+  padding: 16px;
+  border-radius: 16px;
+  background: var(--card);
+  border: 1px solid var(--line);
+  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.03);
+}
+
+.line {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin-bottom: 8px;
+}
+
+.lbl { font-size: 14px; font-weight: 600; color: var(--muted); }
+.line b, .bar b { font-size: 15px; font-weight: 800; color: var(--ink); }
+
+.floats {
+  margin-top: 14px;
+  padding-top: 14px;
+  border-top: 1px dashed var(--line);
+}
+.floats .lbl { color: var(--ink); }
+
+.frow {
+  display: flex;
+  justify-content: flex-end;
+  align-items: center;
+  margin-top: 8px;
+}
+
+.float-sum-input {
+  width: 140px;
+  padding: 9px 12px;
+  text-align: right;
+  font-weight: 700;
+}
+
+.grand {
+  margin: 15px 0 0;
+  padding-top: 15px;
+  border-top: 2px solid var(--line);
+}
+.grand span { font-size: 16px; font-weight: 800; color: var(--ink); }
+.grand b { font-size: 22px; font-weight: 800; color: var(--green-t); }
+
+/* --- КОНТРОЛЬНА СУМА --- */
+.ctrl {
+  background: var(--warn-bg);
+  border-color: var(--warn-b);
+}
+.ctrl label {
+  display: block;
+  font-size: 15px;
+  font-weight: 800;
+  color: var(--warn);
+}
+.ctrl .field {
+  margin-top: 10px;
+  padding: 12px;
+  text-align: right;
+  font-size: 18px;
+  font-weight: 700;
+  background: var(--card);
+  border-color: var(--warn-b);
+}
+.ctrl .line {
+  margin: 12px 0 0;
+  padding-top: 14px;
+  border-top: 1px dashed var(--warn-b);
+}
+.ctrl .lbl { color: var(--warn); }
+
+b.pos { color: var(--pos); }
+b.neg {
+  color: var(--neg);
+  background: var(--neg-bg);
+  padding: 2px 8px;
+  border-radius: 8px;
+}
+b.zero { color: var(--muted); }
+
+/* --- КНОПКИ --- */
+.actions { display: flex; gap: 10px; margin-top: 20px; }
+
+.btn {
+  flex: 1;
+  padding: 15px;
+  border: 1px solid transparent;
+  border-radius: 14px;
+  font-size: 15px;
+  font-weight: 700;
+  cursor: pointer;
+  transition: opacity 0.2s;
+}
+.btn:hover { opacity: 0.9; }
+
+.send { background: var(--green); color: #ffffff; border-color: var(--green); }
+.enc { background: var(--ora-bg); color: var(--ora); border-color: var(--ora-b); }
+.reset {
+  width: 100%;
+  margin-top: 10px;
+  padding: 15px;
+  font-size: 15px;
+  background: var(--card);
+  color: var(--muted);
+  border: 1px solid var(--line);
+}
+
+.btn-add {
+  padding: 6px 14px;
+  border: 1px solid var(--green);
+  border-radius: 99px;
+  background: var(--green-bg);
+  color: var(--green-t);
+  font-size: 12px;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.btn-x {
+  padding: 0 10px;
+  border: 0;
+  background: none;
+  color: var(--neg);
+  font-size: 24px;
+  line-height: 1;
+  cursor: pointer;
+}
+
+/* --- НИЖНЯ ПАНЕЛЬ, ТОСТ, МОДАЛКА --- */
+.bar {
+  position: fixed;
+  bottom: 0;
+  left: 50%;
+  transform: translateX(-50%);
+  /* Максимальний z-index, щоб перекривати будь-які плашки хостингу */
+  z-index: 1000;
+  width: 100%;
+  max-width: 600px;
+  display: flex;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 12px 20px calc(12px + env(safe-area-inset-bottom, 0px));
+  border-radius: 16px 16px 0 0;
+  background: var(--card);
+  border-top: 1px solid var(--line);
+  box-shadow: 0 -4px 16px rgba(0, 0, 0, 0.08);
+}
+.bar[hidden], .toast[hidden], .overlay[hidden] { display: none; }
+.bar div { display: flex; flex-direction: column; font-size: 12px; font-weight: 600; color: var(--muted); }
+.bar div:last-child { align-items: flex-end; }
+.bar b { font-size: 18px; }
+
+.toast {
+  position: fixed;
+  left: 50%;
+  bottom: calc(85px + env(safe-area-inset-bottom, 0px));
+  transform: translateX(-50%);
+  z-index: 1000;
+  max-width: 92%;
+  padding: 12px 16px;
+  border-radius: 14px;
+  background: #14181c;
+  color: #ffffff;
+  font-size: 14px;
+  font-weight: 500;
+  box-shadow: 0 6px 20px rgba(0, 0, 0, 0.3);
+}
+.toast button {
+  margin-left: 10px;
+  padding: 4px;
+  border: 0;
+  background: none;
+  color: #7be06b;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.overlay {
+  position: fixed;
+  inset: 0;
+  z-index: 1001;
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  padding: 15px;
+  background: rgba(0, 0, 0, 0.6);
+}
+
+.modal {
+  width: 100%;
+  max-width: 420px;
+  max-height: min(92dvh, 720px);
+  overflow: auto;
+  padding: 20px;
+  border-radius: 16px;
+  background: var(--card);
+  box-shadow: 0 15px 35px rgba(0, 0, 0, 0.2);
+}
+.modal h2 { margin: 0 0 8px; text-align: center; font-size: 22px; font-weight: 800; color: var(--ora); }
+.hint { margin: 0 0 15px; font-size: 13px; text-align: center; color: var(--muted); }
+#enc-list { max-height: 300px; margin-bottom: 15px; overflow-y: auto; }
+.enc-row { display: flex; align-items: center; gap: 8px; padding: 10px 0; border-bottom: 1px solid var(--soft); }
+.enc-name { flex: 1; font-weight: 700; }
+.enc-name small { font-weight: 500; color: var(--muted); }
+.enc-in { width: 70px; padding: 8px; }
+.enc-sum { min-width: 80px; text-align: right; font-weight: 700; color: var(--ora); }
+.empty { padding: 20px 0; text-align: center; color: var(--muted); }
+.enc-total { margin: 0 0 20px; background: var(--ora-bg); border-color: var(--ora-b); }
+.enc-total span { font-weight: 600; color: var(--ora); }
+.enc-total b { font-size: 20px; color: var(--ora); }
+.modal .actions { margin-top: 0; }
+.modal .reset { width: auto; margin: 0; padding: 12px; font-size: 15px; }
+
+/* COMFY-inspired restrained UI; preserves the existing document structure */
+.save-status{display:flex;align-items:center;gap:6px;margin:0 0 14px;color:var(--muted);font-size:12px;font-weight:600;min-height:18px}
+.save-status[data-state="error"]{color:var(--neg)}
+.save-status[data-state="ok"]{color:var(--green-t)}
+.validation{margin:8px 0 0;color:var(--neg);font-size:13px;line-height:1.45}
+.validation[hidden]{display:none}
+.field[aria-invalid="true"]{border-color:var(--neg);box-shadow:0 0 0 2px var(--neg-bg)}
+.enc-available{display:block;color:var(--muted);font-size:11px;font-weight:500}
+button:disabled{opacity:.55;cursor:not-allowed}
+@media(max-width:390px){
+ .wrap{min-width:0}
+ .card-box,.box{padding:12px}
+ .thead,.row{padding-left:0;padding-right:0}
+ .c-denom{font-size:14px}
+ .c-sum{font-size:13px;overflow-wrap:anywhere}
+ .c-in{padding-right:6px}
+ .field{padding:11px 6px}
+ .enc-row{flex-wrap:wrap}
+ .enc-name{flex:1 1 100%}
+ .enc-in{width:70px}
+ .enc-sum{flex:1}
+ .hero-big{font-size:38px}
+ .actions{gap:7px}
+ .btn{padding:13px 8px;font-size:14px}
+}
+@media(prefers-reduced-motion:reduce){.pbar i,.field,.btn{transition:none}}
+
+/* Compact, contained cash-collection dialog (COMFY). */
+.overlay{padding:12px;overscroll-behavior:contain}
+.enc-modal{
+  display:flex; flex-direction:column; overflow:hidden;
+  width:100%;max-width:530px;
+  max-height:min(760px,calc(100dvh - 24px));
+  padding:0;border-radius:20px;
+  box-shadow:0 18px 50px rgba(0,0,0,.24);
+}
+.enc-header{display:flex;align-items:flex-start;justify-content:space-between;gap:12px;
+  flex:0 0 auto;padding:18px 20px 14px;border-bottom:1px solid var(--line)}
+.enc-header h2{margin:0 0 4px;text-align:left;font-size:23px;line-height:1.15;color:var(--ink)}
+.enc-header .hint{margin:0;text-align:left;font-size:13px;line-height:1.35}
+.enc-dismiss{flex:0 0 44px;width:44px;height:44px;display:grid;place-items:center;
+  border:1px solid var(--line);border-radius:12px;background:var(--soft);
+  color:var(--muted);font-size:26px;line-height:1;cursor:pointer}
+.enc-scroll{flex:1 1 auto;min-height:0;overflow-y:auto;overflow-x:hidden;
+  -webkit-overflow-scrolling:touch;overscroll-behavior:contain;padding:4px 20px 12px}
+#enc-list{max-height:none;margin:0;overflow:visible}
+.enc-row{display:grid;grid-template-columns:minmax(0,1fr) 76px 46px minmax(72px,auto);
+  align-items:center;column-gap:8px;min-height:73px;padding:10px 0;
+  border-bottom:1px solid var(--line)}
+.enc-row:last-child{border-bottom:0}
+.enc-name{min-width:0;font-size:16px;line-height:1.2;font-weight:750;color:var(--ink)}
+.enc-available{display:block;margin-top:4px;font-size:11px;line-height:1.3;font-weight:500;color:var(--muted)}
+.enc-row .enc-in{width:100%;height:44px;padding:8px 4px;text-align:center;font-size:16px;
+  border-radius:10px;min-width:0}
+.enc-row .btn-add{width:46px;height:44px;padding:0;border-radius:10px;font-size:12px;
+  background:var(--green-bg);color:var(--green-t);border:1px solid var(--green)}
+.enc-row .enc-sum{min-width:0;font-size:14px;line-height:1.2;text-align:right;
+  font-weight:750;color:var(--ink);font-variant-numeric:tabular-nums;white-space:nowrap}
+.enc-footer{flex:0 0 auto;padding:12px 20px calc(16px + env(safe-area-inset-bottom,0px));
+  border-top:1px solid var(--line);background:var(--card)}
+.enc-footer .enc-total{margin:0 0 12px;padding:12px 14px;border:1px solid var(--line);
+  border-radius:12px;background:var(--soft);box-shadow:none}
+.enc-total-row{display:flex;align-items:baseline;justify-content:space-between;gap:12px}
+.enc-total-row + .enc-total-row{margin-top:7px}
+.enc-total-row span{color:var(--muted);font-size:13px;font-weight:600}
+.enc-total-row b{color:var(--ink);font-size:17px;font-weight:800;font-variant-numeric:tabular-nums;white-space:nowrap}
+.enc-total-row:first-child b{color:var(--green-t)}
+.enc-actions{margin:0;gap:10px}
+.enc-actions .btn{min-height:48px;padding:12px 10px;font-size:15px;border-radius:12px}
+.enc-actions .reset{background:var(--card);color:var(--ink);border:1px solid var(--line)}
+@media(max-width:420px){
+  .overlay{padding:8px}
+  .enc-modal{max-height:calc(100dvh - 16px);border-radius:18px}
+  .enc-header{padding:15px 14px 12px}
+  .enc-scroll{padding:2px 14px 8px}
+  .enc-row{grid-template-columns:minmax(0,1fr) 64px 44px minmax(66px,auto);column-gap:6px;min-height:70px}
+  .enc-name{font-size:14px}
+  .enc-row .enc-sum{font-size:12px}
+  .enc-footer{padding:10px 14px calc(12px + env(safe-area-inset-bottom,0px))}
+  .enc-total-row b{font-size:16px}
+}
+@media(max-width:345px){
+  .enc-row{grid-template-columns:minmax(0,1fr) 54px 42px minmax(60px,auto);column-gap:4px}
+  .enc-name{font-size:13px}
+  .enc-available{font-size:10px}
+  .enc-row .btn-add{width:42px}
+  .enc-row .enc-sum{font-size:11px}
+}
+@media(prefers-color-scheme:dark){
+  .enc-footer .enc-total{background:var(--soft)}
+  .enc-actions .reset{background:var(--field)}
+}
+</style>
+</head>
+<body>
+<main class="wrap" id="card">
+  <div class="eyebrow" id="date-hdr">ДАТА · --.--.----</div>
+  <h1>Лічильник готівки</h1>
+  <div class="save-status" id="save-status" role="status" aria-live="polite" data-state="ok">● Дані збережено на пристрої</div>
+
+  <div class="hero">
+    <div class="hero-lbl">ФАКТИЧНА СУМА / КОНТРОЛЬ</div>
+    <div class="hero-big" id="h-pct">0.00%</div>
+    <div class="pbar" role="progressbar" aria-label="Частка фактичної суми від контрольної" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0" id="progress"><i id="h-bar"></i></div>
+    <div class="hero-st">
+      <span id="h-status">Введіть контрольну суму для порівняння</span>
+      <span id="h-diff"></span>
+    </div>
+  </div>
+
+  <div class="card-box">
+    <div class="thead"><span>Номінал</span><span>Кількість</span><span>Сума</span></div>
+    <div id="rows"></div>
+  </div>
+
+  <section class="box" id="summary">
+    <div class="line"><span class="lbl">Всього купюр (шт):</span><b id="n-notes">0</b></div>
+    <div class="line"><span class="lbl">Всього монет (шт):</span><b id="n-coins">0</b></div>
+    <div class="floats">
+      <div class="line"><span class="lbl">Розмінні гроші (₴):</span><button type="button" class="btn-add" id="add-float">+ Додати</button></div>
+      <div id="floats"></div>
+    </div>
+    <div class="line grand"><span>Фактична сума:</span><b id="grand" aria-live="polite">0 ₴</b></div>
+  </section>
+
+  <section class="box ctrl">
+    <label for="control-sum">Контрольна сума:</label>
+    <input id="control-sum" class="field" type="text" inputmode="decimal" maxlength="12" autocomplete="off" placeholder="Введіть очікувану суму...">
+    <p id="validation" class="validation" role="alert" hidden></p>
+    <div class="line"><span class="lbl">Різниця:</span><b id="diff" class="zero" aria-live="polite">-</b></div>
+  </section>
+
+  <div class="actions">
+    <button type="button" class="btn send" id="share">📤 Поділитися</button>
+    <button type="button" class="btn enc" id="enc">💰 Інкасація</button>
+  </div>
+  <button type="button" class="btn reset" id="reset">Очистити таблицю</button>
+</main>
+
+<div class="bar" id="bar" hidden>
+  <div>Факт<b id="b-total">0 ₴</b></div>
+  <div>Різниця<b id="b-diff" class="zero">-</b></div>
+</div>
+
+<div id="modal" class="overlay" role="dialog" aria-modal="true" aria-labelledby="m-title" hidden>
+  <div class="modal enc-modal">
+    <header class="enc-header">
+      <div>
+        <h2 id="m-title">Інкасація</h2>
+        <p class="hint">Вкажіть кількість купюр для здавання</p>
+      </div>
+      <button type="button" class="enc-dismiss" id="enc-x" aria-label="Закрити інкасацію">×</button>
+    </header>
+    <div class="enc-scroll" id="enc-scroll" tabindex="0" role="region" aria-label="Номінали для інкасації">
+      <div id="enc-list"></div>
+    </div>
+    <footer class="enc-footer">
+      <div class="enc-total" aria-live="polite">
+        <div class="enc-total-row"><span>Сума інкасації</span><b id="enc-sum">0 ₴</b></div>
+        <div class="enc-total-row"><span>Залишок у касі</span><b id="enc-left">0 ₴</b></div>
+      </div>
+      <div class="actions enc-actions">
+        <button type="button" class="btn send" id="enc-share">Поділитися</button>
+        <button type="button" class="btn reset" id="enc-close">Закрити</button>
+      </div>
+    </footer>
+  </div>
+</div>
+
+<div id="toast" class="toast" role="status" hidden></div>
+
+<script>
+(function () {
+  const $ = id => document.getElementById(id);
+  const NB = '\u00A0', KEY = 'cash-counter-v1';
+
+  $('date-hdr').textContent = 'ДАТА · ' + new Date().toLocaleDateString('uk-UA');
+
+  // [номінал, тип (n — купюра, c — монета), відтінок кольору, підпис монети]
+  const DENOMS = [
+    [2000,'n',210],[1000,'n',280],[500,'n',15],[200,'n',330],[100,'n',170],[50,'n',35],[20,'n',125],
+    [10,'c'],[5,'c'],[2,'c'],[1,'c'],[0.5,'c',0,'50 коп'],[0.1,'c',0,'10 коп']
+  ].map(([d, t, h, note]) => ({ d, t, h, note, k: Math.round(d * 100) })); // k — номінал у копійках
+  const BY = Object.fromEntries(DENOMS.map(x => [x.d, x]));
+
+  const card = $('card'), modal = $('modal');
+  const S = { counts: {}, floats: [''], control: '' };
+  const out = {}, inputs = {};
+  let toastTimer, opener, saveTimer, lastSavedText = null, storageConflict = false;
+
+  // ---------- Форматування та парсинг (усі суми — цілі копійки) ----------
+  const thou = (n, sp = NB) => String(n).replace(/\B(?=(\d{3})+(?!\d))/g, sp);
+  const fmt = (k, sp = NB) => {
+    const a = Math.abs(k), c = a % 100;
+    const frac = c ? '.' + String(c).padStart(2, '0').replace(/0$/, '') : '';
+    return (k < 0 ? '-' : '') + thou(Math.floor(a / 100), sp) + frac;
+  };
+  // Форматування завжди з двома знаками після коми (до сотих) для верхнього блоку
+  const fmt2 = (k, sp = NB) => {
+    const a = Math.abs(k), c = a % 100;
+    return (k < 0 ? '-' : '') + thou(Math.floor(a / 100), sp) + '.' + String(c).padStart(2, '0');
+  };
+  const dl = x => (x.d < 1 ? x.d : thou(x.d)) + NB + '₴';
+  const rl = x => x.d < 1 ? Math.round(x.d * 100) + ' коп' : x.d + ' ₴';
+  const clean = v => v.replace(/[^\d.,\s]/g, '');
+  const toK = s => {
+    s = String(s).replace(',', '.').replace(/\s/g, '');
+    if (!/^\d*(?:\.\d{0,2})?$/.test(s) || !/\d/.test(s)) return null;
+    const [whole, cents = ''] = s.split('.');
+    const n = Number(whole || '0') * 100 + Number(cents.padEnd(2, '0'));
+    return Number.isSafeInteger(n) ? n : null;
+  };
+  const diffText = d => (d > 0 ? '+ ' : d < 0 ? '- ' : '') + fmt(Math.abs(d)) + NB + '₴';
+  const now = () => {
+    const d = new Date();
+    return d.toLocaleDateString('uk-UA') + ' ' + d.toLocaleTimeString('uk-UA', { hour: '2-digit', minute: '2-digit' });
+  };
+
+  // ---------- Розрахунок (чистий, без DOM) ----------
+  function calc() {
+    let total = 0, notes = 0, coins = 0;
+    const rows = DENOMS.map(x => {
+      const n = parseInt(S.counts[x.d], 10) || 0, sum = n * x.k;
+      total += sum;
+      if (x.t === 'n') notes += n; else coins += n;
+      return { x, n, sum };
+    });
+    const invalidFloats = S.floats.some(v => String(v).trim() && toK(v) === null);
+    const floats = S.floats.map(v => toK(v)).filter(k => k > 0);
+    total += floats.reduce((a, b) => a + b, 0);
+    const ctrl = toK(S.control);
+    const overflow = !Number.isSafeInteger(total) || !Number.isSafeInteger(notes) || !Number.isSafeInteger(coins);
+    return { rows, notes, coins, floats, total, ctrl, invalidFloats, overflow, diff: ctrl === null ? null : total - ctrl };
+  }
+
+  // ---------- Відображення ----------
+  $('rows').innerHTML = DENOMS.map(x =>
+    `<div class="row" style="--h:${x.h || 200};--s:${x.h ? 65 : 12}%">` +
+      `<div class="c-denom">${dl(x)}${x.t === 'c' ? `<small>(${x.note || 'монета'})</small>` : ''}</div>` +
+      `<div class="c-in"><input class="field count-input" type="text" inputmode="numeric" pattern="[0-9]*" maxlength="6" enterkeyhint="next" autocomplete="off" placeholder="0" data-d="${x.d}" aria-label="Кількість ${dl(x)}"></div>` +
+      `<div class="c-sum"><span id="s-${x.d}">0</span> ₴</div></div>`).join('');
+  DENOMS.forEach(x => {
+    out[x.d] = $('s-' + x.d);
+    inputs[x.d] = $('rows').querySelector('[data-d="' + x.d + '"]');
+  });
+
+  function drawFloats() {
+    $('floats').innerHTML = S.floats.map((v, i) =>
+      `<div class="frow">${i ? `<button type="button" class="btn-x" data-rm="${i}" aria-label="Видалити поле">×</button>` : ''}` +
+      `<input class="field float-sum-input" type="text" inputmode="decimal" maxlength="12" autocomplete="off" placeholder="0" data-i="${i}" aria-label="Розмінні гроші ${i + 1}" value="${v}"></div>`).join('');
+  }
+
+  function update() {
+    const c = calc();
+    c.rows.forEach(r => { out[r.x.d].textContent = fmt(r.sum); });
+    $('n-notes').textContent = thou(c.notes);
+    $('n-coins').textContent = thou(c.coins);
+    const g = fmt(c.total) + NB + '₴';
+    $('grand').textContent = $('b-total').textContent = g;
+    let text = '-', cls = 'zero';
+    if (c.ctrl === null) { if (S.control.trim()) text = '?'; }
+    else { text = diffText(c.diff); cls = c.diff > 0 ? 'pos' : c.diff < 0 ? 'neg' : 'zero'; }
+    ['diff', 'b-diff'].forEach(id => { $(id).textContent = text; $(id).className = cls; });
+
+    // Оновлення верхнього прогрес-бару (значення до сотих)
+    if (c.ctrl !== null && c.ctrl > 0) {
+      const pct = (c.total / c.ctrl) * 100;
+      $('h-pct').textContent = pct.toFixed(2) + '%';
+      $('h-bar').style.width = Math.min(100, Math.max(0, pct)) + '%';
+      $('progress').setAttribute('aria-valuenow', String(Math.min(100, Math.max(0, pct))));
+      $('h-status').textContent = fmt2(c.total) + ' ₴ з ' + fmt2(c.ctrl) + ' ₴';
+      $('h-diff').textContent = c.diff === 0 ? 'Збігається' : 'Різниця: ' + (c.diff > 0 ? '+ ' : '- ') + fmt2(Math.abs(c.diff)) + ' ₴';
+    } else {
+      $('h-pct').textContent = fmt2(c.total) + NB + '₴';
+      $('progress').setAttribute('aria-valuenow', '0');
+      $('h-bar').style.width = c.total > 0 ? '100%' : '0%';
+      $('h-status').textContent = c.ctrl === 0 ? 'Контрольна сума: 0 ₴' : 'Введіть контрольну суму для порівняння';
+      $('h-diff').textContent = c.ctrl === 0 ? 'Різниця: ' + diffText(c.diff) : '';
+    }
+
+    document.querySelectorAll('.float-sum-input').forEach((el, i) =>
+      el.setAttribute('aria-invalid', !!S.floats[i].trim() && toK(S.floats[i]) === null));
+    $('control-sum').setAttribute('aria-invalid', !!S.control.trim() && c.ctrl === null);
+    const errors = [];
+    if (c.invalidFloats) errors.push('Перевірте розмінні гроші: потрібна сума з не більш ніж двома знаками після коми.');
+    if (S.control.trim() && c.ctrl === null) errors.push('Контрольна сума некоректна: допустимо не більше двох знаків після коми.');
+    if (c.overflow) errors.push('Сума перевищує допустимий діапазон точних обчислень.');
+    const validation = $('validation');
+    validation.textContent = errors.join(' ');
+    validation.hidden = !errors.length;
+    $('share').disabled = errors.length > 0;
+    $('enc-share').disabled = errors.length > 0;
+    scheduleSave();
+  }
+
+  function scheduleSave() {
+    if (storageConflict) return;
+    clearTimeout(saveTimer);
+    const data = JSON.stringify(S);
+    if (data === lastSavedText) return;
+    $('save-status').textContent = '◌ Збереження…';
+    $('save-status').dataset.state = 'pending';
+    saveTimer = setTimeout(() => {
+      try {
+        localStorage.setItem(KEY, data);
+        lastSavedText = data;
+        $('save-status').textContent = '● Дані збережено на пристрої';
+        $('save-status').dataset.state = 'ok';
+      } catch (e) {
+        $('save-status').textContent = '⚠ Не вдалося зберегти дані. Не закривайте сторінку.';
+        $('save-status').dataset.state = 'error';
+      }
+    }, 150);
+  }
+  window.addEventListener('storage', e => {
+    if (e.key !== KEY) return;
+    if (e.newValue === JSON.stringify(S)) return;
+    storageConflict = true;
+    clearTimeout(saveTimer);
+    $('save-status').textContent = '⚠ Дані змінено в іншій вкладці. Не закривайте сторінку; перевірте введене перед оновленням.';
+    $('save-status').dataset.state = 'error';
+  });
+  function load(d) {
+    d = d || {};
+    DENOMS.forEach(x => {
+      const v = String((d.counts || {})[x.d] || '').replace(/\D/g, '').slice(0, 6);
+      S.counts[x.d] = inputs[x.d].value = v;
+    });
+    S.floats = Array.isArray(d.floats) && d.floats.length ? d.floats.slice(0, 100).map(v => clean(String(v)).slice(0, 12)) : [''];
+    S.control = $('control-sum').value = clean(String(d.control || ''));
+    drawFloats();
+    update();
+  }
+
+  function toast(msg, label, fn) {
+    clearTimeout(toastTimer);
+    const t = $('toast');
+    t.replaceChildren(msg);
+    if (fn) {
+      const b = document.createElement('button');
+      b.type = 'button'; b.textContent = label;
+      b.onclick = () => { fn(); t.hidden = true; };
+      t.append(b);
+    }
+    t.hidden = false;
+    toastTimer = setTimeout(() => { t.hidden = true; }, fn ? 7000 : 3500);
+  }
+
+  // ---------- Події ----------
+  card.addEventListener('input', e => {
+    const t = e.target;
+    if (t.matches('.count-input')) { t.value = t.value.replace(/\D/g, '').slice(0, 6); S.counts[t.dataset.d] = t.value; }
+    else if (t.matches('.float-sum-input')) { t.value = clean(t.value).slice(0, 12); S.floats[+t.dataset.i] = t.value; }
+    else if (t.id === 'control-sum') { t.value = clean(t.value).slice(0, 12); S.control = t.value; }
+    else return;
+    update();
+  });
+
+  card.addEventListener('click', e => {
+    const b = e.target.closest('[data-rm]');
+    if (!b) return;
+    S.floats.splice(+b.dataset.rm, 1);
+    drawFloats(); update();
+  });
+
+  card.addEventListener('keydown', e => {
+    if (e.key !== 'Enter' || e.target.tagName !== 'INPUT') return;
+    e.preventDefault();
+    const f = [...card.querySelectorAll('input')], n = f[f.indexOf(e.target) + 1];
+    if (n) n.focus(); else e.target.blur();
+  });
+
+  document.addEventListener('focusin', e => {
+    if (e.target.tagName === 'INPUT') setTimeout(() => e.target.select());
+  });
+
+  $('add-float').onclick = () => {
+    if (S.floats.length >= 100) return toast('Досягнуто обмеження: 100 полів розмінних грошей.');
+    S.floats.push('');
+    drawFloats(); update();
+    $('floats').lastElementChild.querySelector('input').focus();
+  };
+
+  $('reset').onclick = () => {
+    const snap = JSON.parse(JSON.stringify(S));
+    load(null);
+    toast('Таблицю очищено.', 'Скасувати', () => load(snap));
+  };
+
+  if ('IntersectionObserver' in window) {
+    new IntersectionObserver(en => { $('bar').hidden = en[0].isIntersecting; }).observe($('summary'));
+  }
+
+  // ---------- Звіти та поширення ----------
+  async function copy(text) {
+    try { await navigator.clipboard.writeText(text); return true; } catch (e) {}
+    const ta = document.createElement('textarea');
+    ta.value = text; ta.style.cssText = 'position:fixed;top:0;left:0;opacity:0';
+    document.body.append(ta); ta.focus(); ta.select();
+    let ok = false;
+    try { ok = document.execCommand('copy'); } catch (e) {}
+    ta.remove();
+    return ok;
+  }
+
+  async function share(title, text, done) {
+    if (navigator.share) {
+      try { await navigator.share({ title, text }); if (done) done(); return; }
+      catch (e) { if (e.name === 'AbortError') return; }
+    }
+    const ok = await copy(text);
+    toast(ok ? '✅ Звіт скопійовано. Вставте його у Viber або Telegram.' : '❌ Не вдалося скопіювати звіт.');
+    if (ok && done) done();
+  }
+
+  function report(c) {
+    const L = '========================\n', sp = ' ';
+    let t = '📊 ЗВІТ ПО КАСІ\nДата: ' + now() + '\n\n';
+    const det = c.rows.filter(r => r.n > 0);
+    if (det.length) t += '--- ДЕТАЛІЗАЦІЯ ---\n' + det.map(r => rl(r.x).padEnd(8) + ' x ' + r.n + ' шт = ' + fmt(r.sum, sp) + ' ₴').join('\n') + '\n';
+    if (c.floats.length) t += '\n--- РОЗМІННІ ГРОШІ ---\n' + c.floats.map(k => '+ ' + fmt(k, sp) + ' ₴').join('\n') + '\n';
+    t += '\n' + L + 'Купюр:  ' + thou(c.notes, sp) + ' шт\nМонет:  ' + thou(c.coins, sp) + ' шт\nФАКТ:   ' + fmt(c.total, sp) + ' ₴\n' + L;
+    if (c.ctrl !== null) t += 'Контрольна: ' + fmt(c.ctrl, sp) + ' ₴\nРізниця:    ' + diffText(c.diff).replace(/\u00A0/g, sp) + '\n' + L;
+    return t;
+  }
+
+  $('share').onclick = () => { if (!$('share').disabled) share('Звіт по касі', report(calc())); };
+
+  // ---------- Інкасація ----------
+  const encInputs = () => [...modal.querySelectorAll('.enc-in')];
+
+  function encItems() {
+    return encInputs().map(i => {
+      const x = BY[i.dataset.d], q = Math.min(+i.value || 0, +i.dataset.max);
+      return { x, q, sum: q * x.k };
+    }).filter(i => i.q > 0);
+  }
+
+  function calcEnc() {
+    let s = 0;
+    encInputs().forEach(i => {
+      const x = BY[i.dataset.d], max = +i.dataset.max;
+      if (+i.value > max) i.value = max;
+      if (i.value && !/^\d+$/.test(i.value)) i.value = '0';
+      const row = (+i.value || 0) * x.k;
+      s += row;
+      i.parentElement.querySelector('.enc-sum').textContent = fmt(row) + NB + '₴';
+    });
+    $('enc-sum').textContent = fmt(s) + NB + '₴';
+    $('enc-left').textContent = fmt(calc().total - s) + NB + '₴';
+  }
+
+  function syncModalViewport() {
+    if (modal.hidden || !window.visualViewport) return;
+    // Follow the actual visible area when the iOS keyboard opens.
+    const view = window.visualViewport;
+    modal.style.height = Math.round(view.height) + 'px';
+    modal.style.top = Math.round(view.offsetTop) + 'px';
+  }
+  if (window.visualViewport) {
+    window.visualViewport.addEventListener('resize', syncModalViewport);
+    window.visualViewport.addEventListener('scroll', syncModalViewport);
+  }
+
+  function openEnc() {
+    const rows = calc().rows.filter(r => r.x.t === 'n' && r.n > 0);
+    $('enc-list').innerHTML = rows.length ? rows.map(r =>
+      `<div class="enc-row"><span class="enc-name">${dl(r.x)} <small class="enc-available">Доступно: ${r.n} шт.</small></span>` +
+      `<input class="field enc-in" type="text" inputmode="numeric" pattern="[0-9]*" maxlength="6" autocomplete="off" placeholder="0" data-d="${r.x.d}" data-max="${r.n}" aria-label="Скільки купюр ${dl(r.x)} здати">` +
+      `<button type="button" class="btn-add" data-all aria-label="Здати всі ${dl(r.x)}">Всі</button>` +
+      `<span class="enc-sum">0 ₴</span></div>`).join('')
+      : '<p class="empty">Немає введених купюр для інкасації.</p>';
+    opener = document.activeElement;
+    card.inert = true;
+    modal.hidden = false;
+    document.body.style.overflow = 'hidden';
+    syncModalViewport();
+    calcEnc();
+    $('enc-x').focus({ preventScroll: true });
+  }
+
+  function closeEnc() {
+    modal.hidden = true;
+    document.body.style.overflow = '';
+    modal.style.height = '';
+    modal.style.top = ''; 
+    card.inert = false;
+    if (opener) opener.focus();
+  }
+
+  modal.addEventListener('input', e => {
+    if (!e.target.matches('.enc-in')) return;
+    e.target.value = e.target.value.replace(/\D/g, '');
+    calcEnc();
+  });
+
+  modal.addEventListener('click', e => {
+    if (e.target === modal) return closeEnc();
+    const b = e.target.closest('[data-all]');
+    if (b) { const i = b.parentElement.querySelector('.enc-in'); i.value = i.dataset.max; calcEnc(); }
+  });
+
+  document.addEventListener('keydown', e => {
+    if (modal.hidden) return;
+    if (e.key === 'Escape') { closeEnc(); return; }
+    if (e.key === 'Tab') {
+      const f = [...modal.querySelectorAll('button:not([disabled]),input:not([disabled])')];
+      if (!f.length) return;
+      if (e.shiftKey && document.activeElement === f[0]) { e.preventDefault(); f[f.length - 1].focus(); }
+      else if (!e.shiftKey && document.activeElement === f[f.length - 1]) { e.preventDefault(); f[0].focus(); }
+    }
+  });
+
+  $('enc').onclick = openEnc;
+  $('enc-close').onclick = closeEnc;
+  $('enc-x').onclick = closeEnc;
+
+  $('enc-share').onclick = () => {
+    if ($('share').disabled) return toast('Виправте помилки введення перед звітом.');
+    const items = encItems();
+    if (!items.length) return toast('Вкажіть кількість купюр для інкасації.');
+    const sum = items.reduce((a, i) => a + i.sum, 0), L = '------------------------\n', sp = ' ';
+    const text = '💰 ІНКАСАЦІЯ\nДата: ' + now() + '\n' + L +
+      items.map(i => rl(i.x) + ' x ' + i.q + ' шт = ' + fmt(i.sum, sp) + ' ₴').join('\n') + '\n' + L +
+      'СУМА ІНКАСАЦІЇ: ' + fmt(sum, sp) + ' ₴\nЗАЛИШОК У КАСІ: ' + fmt(calc().total - sum, sp) + ' ₴\n';
+    share('Звіт: Інкасація', text, closeEnc);
+  };
+
+  // ---------- Старт ----------
+  let saved = null;
+  try { saved = JSON.parse(localStorage.getItem(KEY)); } catch (e) {}
+  lastSavedText = saved && typeof saved === 'object' ? JSON.stringify(saved) : null;
+  load(saved);
+})();
+</script>
+</body>
+</html>
