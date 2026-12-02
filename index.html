@@ -544,6 +544,10 @@ button:disabled{opacity:.55;cursor:not-allowed}
   .enc-footer .enc-total{background:var(--soft)}
   .enc-actions .reset{background:var(--field)}
 }
+
+body:has(input:focus) .bar {
+  display: none !important;
+}
 </style>
 </head>
 <body>
@@ -633,7 +637,7 @@ button:disabled{opacity:.55;cursor:not-allowed}
   // [номінал, тип (n — купюра, c — монета), відтінок кольору, підпис монети]
   const DENOMS = [
     [2000,'n',210],[1000,'n',280],[500,'n',15],[200,'n',330],[100,'n',170],[50,'n',35],[20,'n',125],
-    [10,'c'],[5,'c'],[2,'c'],[1,'c'],[0.5,'c',0,'50 коп'],[0.1,'c',0,'10 коп']
+    [10,'c'],[5,'c'],[2,'c'],[1,'c']
   ].map(([d, t, h, note]) => ({ d, t, h, note, k: Math.round(d * 100) })); // k — номінал у копійках
   const BY = Object.fromEntries(DENOMS.map(x => [x.d, x]));
 
@@ -722,10 +726,10 @@ button:disabled{opacity:.55;cursor:not-allowed}
       $('h-pct').textContent = pct.toFixed(2) + '%';
       $('h-bar').style.width = Math.min(100, Math.max(0, pct)) + '%';
       $('progress').setAttribute('aria-valuenow', String(Math.min(100, Math.max(0, pct))));
-      $('h-status').textContent = fmt2(c.total) + ' ₴ з ' + fmt2(c.ctrl) + ' ₴';
-      $('h-diff').textContent = c.diff === 0 ? 'Збігається' : 'Різниця: ' + (c.diff > 0 ? '+ ' : '- ') + fmt2(Math.abs(c.diff)) + ' ₴';
+      $('h-status').textContent = fmt(c.total) + ' ₴ з ' + fmt(c.ctrl) + ' ₴';
+      $('h-diff').textContent = c.diff === 0 ? 'Збігається' : 'Різниця: ' + (c.diff > 0 ? '+ ' : '- ') + fmt(Math.abs(c.diff)) + ' ₴';
     } else {
-      $('h-pct').textContent = fmt2(c.total) + NB + '₴';
+      $('h-pct').textContent = fmt(c.total) + NB + '₴';
       $('progress').setAttribute('aria-valuenow', '0');
       $('h-bar').style.width = c.total > 0 ? '100%' : '0%';
       $('h-status').textContent = c.ctrl === 0 ? 'Контрольна сума: 0 ₴' : 'Введіть контрольну суму для порівняння';
